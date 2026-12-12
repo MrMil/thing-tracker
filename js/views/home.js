@@ -10,6 +10,7 @@ import { installState, isInstalled } from '../install.js';
 import { navigate } from '../router.js';
 import { dailyFor } from '../stats.js';
 import * as store from '../store.js';
+import * as sync from '../sync.js';
 import { summarizeEntry, thingBadge } from '../ui/parts.js';
 import { TEMPLATES, startDraft } from './new-thing.js';
 
@@ -50,7 +51,7 @@ function welcome() {
     h('img.welcome-logo', { src: 'assets/logo.svg', alt: '', width: 88, height: 88 }),
     h('h1', 'Thing Tracker'),
     h('p.lead', 'Track anything. Log it in a couple of taps, then watch the patterns appear.'),
-    h('p.muted', 'Everything you record stays on this device.'),
+    h('p.muted', sync.available ? 'Everything you record stays on this device, unless you choose to sync it.' : 'Everything you record stays on this device.'),
     h('button.btn.primary.big', { type: 'button', onclick: () => { startDraft(null); navigate('new'); } }, icon('plus', 20), 'Track your first thing'),
     h('p.muted.small', 'Or start from an example and change it to suit you:'),
     h(
@@ -64,7 +65,7 @@ function backupNudge(rerender) {
   return h(
     'aside.banner',
     icon('shield-check', 22),
-    h('div', h('strong', 'Time for a backup'), h('p.muted.small', 'Your data lives only on this device. A backup file keeps it safe if the device is lost or reset.')),
+    h('div', h('strong', 'Time for a backup'), h('p.muted.small', store.syncUser() ? 'Sync keeps your devices the same, so something deleted on one is deleted on all. A backup file is a separate copy that sync cannot change.' : 'Your data lives only on this device. A backup file keeps it safe if the device is lost or reset.')),
     h(
       'div.banner-actions',
       h('button.btn.small', { type: 'button', onclick: () => snoozeBackupNudge().then(rerender) }, 'Later'),

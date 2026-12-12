@@ -27,11 +27,12 @@ export function isInstalled() {
   return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 }
 
-function platform() {
+/** 'ios' | 'android' | 'mac-safari' | 'firefox' | 'other' */
+export function platform() {
   const ua = navigator.userAgent;
   const iPadAsMac = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
-  if (/iPhone|iPad|iPod/.test(ua) || iPadAsMac) return 'ios';
   if (/Android/.test(ua)) return 'android';
+  if (/iPhone|iPad|iPod/.test(ua) || iPadAsMac) return 'ios';
   const safari = /Safari\//.test(ua) && !/Chrome\/|Chromium\/|Edg\//.test(ua);
   if (/Macintosh/.test(ua) && safari) return 'mac-safari';
   if (/Firefox\//.test(ua)) return 'firefox';

@@ -3,13 +3,15 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <!-- Nothing may load from, or be sent to, anywhere but this site. This is what makes "your data stays on this device" a fact rather than a promise. -->
+    <!-- Nothing may load from, or be sent to, anywhere but this site, with one exception: the Google addresses
+         that signing in to sync needs (js/sync-firebase.js). The browser enforces this list, which is what makes
+         "your data stays on this device unless you sync it" a fact rather than a promise. See docs/data/sync.md. -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
+      content="default-src 'self'; script-src 'self' https://apis.google.com; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; frame-src https://*.firebaseapp.com; object-src 'none'; base-uri 'self'; form-action 'none'"
     />
     <title>Thing Tracker</title>
-    <meta name="description" content="Track anything. Log it in a couple of taps, see the patterns. Everything stays on your device." />
+    <meta name="description" content="Track anything. Log it in a couple of taps, see the patterns. Everything stays on your device unless you choose to sync it." />
     <!-- js/theme-boot.js rewrites this to the page colour of the look in use. -->
     <meta name="theme-color" content="#f6f5f2" />
     <meta name="color-scheme" content="light dark" />

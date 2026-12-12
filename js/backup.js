@@ -1,10 +1,12 @@
 // Getting data out of the device and back in: a backup file, the hand-off to
 // Google Drive, and restoring. The file format itself is in backup-format.js.
 
-import { BackupError, backupFileName, buildBackup, mergeData, parseBackup } from './backup-format.js';
+import { BACKUP_NAME_PREFIX, BackupError, backupFileName, buildBackup, mergeData, parseBackup } from './backup-format.js';
 import * as store from './store.js';
 
 const DRIVE_URL = 'https://drive.google.com/drive/my-drive';
+/** Google Drive, already searching for backups made by this app. */
+export const DRIVE_BACKUPS_URL = `https://drive.google.com/drive/search?q=${BACKUP_NAME_PREFIX}`;
 
 function backupText() {
   const { things, entries } = store.snapshot();

@@ -31,19 +31,31 @@ test('everything the page and the manifest point at exists', () => {
   assert.equal(manifest.start_url, './', 'relative, because the site lives in a sub-folder on GitHub Pages');
 });
 
-test('the page forbids talking to any other site', () => {
+test('the page forbids talking to any site but itself and the Google addresses sync needs', () => {
   const csp = /Content-Security-Policy"\s+content="([^"]+)"/.exec(read('index.html'))[1];
   assert.match(csp, /default-src 'self'/);
-  assert.match(csp, /connect-src 'self'/);
-  assert.doesNotMatch(csp, /unsafe-inline|unsafe-eval|https?:/);
+  assert.doesNotMatch(csp, /unsafe-inline|unsafe-eval|http:|data:[^;]*script|\*(?!\.firebaseapp\.com)/);
+  const outside = [...csp.matchAll(/https:\/\/[^\s;]+/g)].map((m) => m[0]).sort();
+  // Adding to this list is a decision about where people's data may go. See docs/data/sync.md.
+  assert.deepEqual(outside, ['https://*.firebaseapp.com', 'https://apis.google.com', 'https://firestore.googleapis.com', 'https://identitytoolkit.googleapis.com', 'https://securetoken.googleapis.com']);
 });
 
-test('no script reaches for the network or for raw HTML', () => {
+test('no script reaches for the network or for raw HTML, and only one file may load Firebase', () => {
   for (const path of walk('js')) {
     const source = read(path);
     assert.doesNotMatch(source, /\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource/, `${path} talks to the network`);
     assert.doesNotMatch(source, /innerHTML|outerHTML|insertAdjacentHTML|document\.write/, `${path} writes raw HTML`);
+    // Everything sent anywhere goes through this one file, so there is one place to read to know what leaves the device.
+    if (path !== 'js/sync-firebase.js') assert.doesNotMatch(source, /vendor\/|from\s+['"]https?:|import\(\s*['"]https?:/, `${path} loads outside code`);
   }
+  assert.doesNotMatch(read('js/store.js'), /^import[^;]*sync/m, 'storage must not depend on sync: the app works without it');
+});
+
+test('the Firebase library is a local copy that loads nothing from another site', () => {
+  for (const path of walk('vendor/firebase').filter((p) => p.endsWith('.js'))) {
+    assert.doesNotMatch(read(path), /from\s*["']https?:/, `${path} imports from another site`);
+  }
+  assert.doesNotMatch(read('sw.js'), /vendor\//, 'not stored for offline use up front: most people never turn sync on');
 });
 
 test('chart axes have round ticks and never a "-0"', () => {

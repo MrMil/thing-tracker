@@ -67,7 +67,7 @@ kept alongside, which `CREDITS.md` does. The interface icons are the same set, s
 interface share one line style.
 **How.** `assets/logo.svg` is the source. The PNG sizes and `favicon.ico` were rendered from it
 once during the build; there is no script in the repository that regenerates them. `js/icons.js`
-holds the path data of the 29 icons in use, copied from Lucide v0.460.0.
+holds the path data of the 31 icons in use, copied from Lucide v0.460.0.
 **Constrains.** Changing the logo means re-rendering `assets/icon-192.png`, `icon-512.png`,
 `icon-maskable-512.png` (the mark at about half the width on a full-bleed violet square),
 `apple-touch-icon.png` (180px) and `favicon.ico` (32 and 48px) by hand. Adding an icon means

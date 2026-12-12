@@ -7,8 +7,9 @@ Parent: [README.md](README.md)
 
 ## What it does
 
-`js/store.js` keeps four IndexedDB object stores in a database named `thing-tracker`: `things`,
-`entries`, `meta` (key/value settings such as `lastBackupAt`) and `copies` (safety copies). On start
+`js/store.js` keeps five IndexedDB object stores in a database named `thing-tracker`: `things`,
+`entries`, `meta` (key/value settings such as `lastBackupAt`), `copies` (safety copies) and `outbox`
+(records changed here and not yet sent, used only while signed in to sync: [sync.md](sync.md)). On start
 it loads everything into memory; screens read synchronously from memory and re-render when the
 store announces a change. Every write goes through `commit()`.
 
@@ -46,7 +47,9 @@ a bad restore.
 bound. The More screen says ten are kept.
 
 - **Deleting a single datapoint makes no safety copy.** It asks for confirmation and then offers Undo for nine seconds; a full copy per deleted datapoint would push the useful copies out of the ten.
-- **"Erase everything" also erases the safety copies and settings.** It is the one place the person asks for data to be truly gone, and it requires typing ERASE. Leaving copies behind would make the button a lie.
+- **"Erase everything" also erases the safety copies and settings.** It is the one place the person asks for data to be truly gone, and it requires typing ERASE. Leaving copies behind would make the button a lie. When the device is syncing it first asks whether to erase this device only or everywhere ([sync.md](sync.md)); `store.eraseEverything` itself only ever touches this device.
+- **The database is at version 2; version 2 added the `outbox` store and changed nothing else.** `onupgradeneeded` creates whichever stores are missing and never deletes or rewrites one, so an upgrade cannot lose data. Keep it that way: a migration that rewrites records needs a safety copy first.
+- **Every write tells `commit` which records it touched** (`touch(kind, id)`), including records it deletes. That is the only thing sync learns from storage. A new write path that forgets to call `touch` would make changes that never reach other devices, silently.
 - **The app asks the browser to protect its storage** (`navigator.storage.persist()`). Without it a browser may evict a site's data under storage pressure, and Safari clears script-written storage for sites not used for a while unless they are installed to the home screen.
 
 ### Protection is asked for automatically wherever that is silent

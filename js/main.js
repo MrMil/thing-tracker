@@ -5,6 +5,7 @@ import { icon } from './icons.js';
 import { onInstallChange } from './install.js';
 import { current, navigate, route, start } from './router.js';
 import * as store from './store.js';
+import * as sync from './sync.js';
 import { toastError } from './ui/feedback.js';
 import { entryView } from './views/entry.js';
 import { homeView } from './views/home.js';
@@ -100,6 +101,9 @@ async function boot() {
     store.protectQuietly();
   });
   start(render);
+  // Does nothing, and loads nothing, unless this device was signed in to sync.
+  sync.subscribe(refreshFromData);
+  sync.boot();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch((error) => console.warn('Offline support is unavailable:', error));
 }
 

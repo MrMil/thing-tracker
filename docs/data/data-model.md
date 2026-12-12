@@ -26,8 +26,8 @@ All times are epoch milliseconds. `favorites` holds statistic card keys ([../sta
 - **A field's type cannot change after creation.** Existing values would stop making sense (a "7" on a scale is not a duration). The editor says so and tells the person to remove the field and add a new one. A scale's range is likewise fixed at creation, because recorded values outside a narrowed range would fall off its charts; its end labels stay editable.
 - **A datapoint with no values is not stored.** It carries no information and would inflate "how often you logged". The log screen refuses to save one; deleting a field for good deletes datapoints it leaves empty; `sanitizeEntry` drops them on import.
 - **Lengths of time and clock times are stored as minutes** (a whole number), so they average and chart like any other number. Display converts back.
-- **Ids are random UUIDs.** Two devices that both restore and extend the same backup must never mint the same id, or merging ([backup.md](backup.md)) would overwrite one datapoint with another.
-- **`updatedAt` is stamped by the store on every save.** Merging a backup uses it to decide which copy of a record is newer.
+- **Ids are random UUIDs.** Two devices that both restore and extend the same backup, or that sync, must never mint the same id, or merging ([backup.md](backup.md)) would overwrite one datapoint with another.
+- **`updatedAt` is stamped by the store on every save.** Merging a backup and syncing between devices both use it to decide which copy of a record is newer ([sync.md](sync.md)).
 
 ## Gotchas
 

@@ -12,7 +12,7 @@ Parent: [../README.md](../README.md)
 
 - **The app refuses to start when storage cannot be opened**, and says why (`boot` in `js/main.js`). In private browsing or with storage switched off nothing entered would be kept; an app that looked as if it worked would break the hub's promise that data is never lost without the person's say.
 - **Three screens carry the tab bar (Things, Patterns, More); every deeper screen has a Back arrow instead.** The tabs are the three places a person starts from. A deeper screen is a task (log, edit, set up), and a tab bar under a half-filled form invites leaving it by accident.
-- **Unexpected failures are shown, never swallowed.** Any rejected promise that nothing handled becomes a toast (`unhandledrejection` in `js/main.js`). With no error reporting service (forbidden by the hub's no-network rule), the person in front of the screen is the only one who can ever notice a failure.
+- **Unexpected failures are shown, never swallowed.** Any rejected promise that nothing handled becomes a toast (`unhandledrejection` in `js/main.js`). With no error reporting service (forbidden by the hub's rule on outside sites), the person in front of the screen is the only one who can ever notice a failure.
 - **Dialogs, toasts and form controls are shared helpers** (`js/ui/feedback.js`, `js/ui/inputs.js`, `js/ui/parts.js`), so that a question about deleting something looks and behaves the same everywhere. The browser's own `confirm()` is not used: it cannot offer named choices such as "Keep what is recorded", and it cannot be styled or made to state consequences clearly.
 
 ## Contents

@@ -1,7 +1,7 @@
 {
   "name": "Thing Tracker",
   "short_name": "Thing Tracker",
-  "description": "Track anything. Log it in a couple of taps, see the patterns. Everything stays on your device.",
+  "description": "Track anything. Log it in a couple of taps, see the patterns. Everything stays on your device unless you choose to sync it.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

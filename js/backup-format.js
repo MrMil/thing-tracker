@@ -20,10 +20,13 @@ export function buildBackup(things, entries, now = Date.now()) {
   };
 }
 
+/** Every backup file's name starts with this, which is also what the person searches Drive for. */
+export const BACKUP_NAME_PREFIX = 'thing-tracker-backup';
+
 export function backupFileName(now = Date.now(), extension = 'json') {
   const d = new Date(now);
   const pad = (n) => String(n).padStart(2, '0');
-  return `thing-tracker-backup-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.${extension}`;
+  return `${BACKUP_NAME_PREFIX}-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.${extension}`;
 }
 
 const time = (v, fallback) => (Number.isFinite(v) && v > 0 ? v : fallback);

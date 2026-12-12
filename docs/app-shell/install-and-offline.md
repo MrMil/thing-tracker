@@ -19,8 +19,9 @@ the same once, after three datapoints.
 - **The browser's own install banner is suppressed** (`preventDefault` on `beforeinstallprompt`) and the event is kept for our button, so installing is offered at a place and time of the person's choosing, not as an interruption on first visit.
 - **The home-screen nudge waits for three datapoints and can be dismissed for good** (`installNudgeDismissed` in stored settings). Asking someone to install an app they have not yet used is noise; asking again after "No thanks" is nagging. A due backup reminder takes the slot first, because losing data is worse than not installing.
 - **Installing is encouraged for a second reason: storage protection.** Browsers grant "never evict this site's data" far more readily to an installed app ([../data/storage.md](../data/storage.md)). The More screen says so next to the protection status.
+- **Which device this is comes from one function, `platform()` in `js/install.js`**, also used by the Drive restore steps ([../data/backup.md](../data/backup.md)). It looks for Android before iPad, because the iPad test (a Mac that reports touch points) is a guess and the Android one is not.
 - **Firefox on a computer is told plainly that it cannot install**, and to back up before moving to another browser, because data does not travel between browsers.
-- **`start_url`, `scope` and `id` in the manifest are all `./`.** The site lives under `/thing-tracker/` on GitHub Pages, not at the domain root; absolute paths would break installation there ([../deployment.md](../deployment.md)).
+- **`start_url`, `scope` and `id` in the manifest are all `./`.** The site must install correctly both at the root of its own address and under `/thing-tracker/`, where GitHub Pages serves it without that address; absolute paths would break one of the two ([../deployment.md](../deployment.md)).
 - **A separate "maskable" icon** carries the logo with extra margin. Android crops icons to its own shape; the ordinary icon would lose its corners and the edge of the mark.
 
 ### The service worker asks the network first and has no version number
@@ -41,6 +42,7 @@ the list with the files on disk and fails on any difference.
 
 - **After the 4-second wait the stored copy is shown, and the slow request is left to finish and update the store.** A screen that never appears is worse than one that is a deploy behind.
 - **`skipWaiting` and `clients.claim` are used**, so a changed `sw.js` takes over at once. There is no "update available" prompt because there is nothing to choose: files are fetched fresh on every online load anyway.
+- **The Firebase library is not in `APP_FILES`.** Most people never turn sync on, and it is about 1 MB. Someone who does gets it stored the ordinary way, the first time it is fetched, so sync still starts offline afterwards. A test keeps it out of the list.
 - **The service worker never touches the person's data.** Datapoints are in IndexedDB; the cache holds only the app's own files. Clearing the cache loses nothing.
 
 ## Gotchas
