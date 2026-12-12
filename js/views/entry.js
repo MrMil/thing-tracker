@@ -7,7 +7,7 @@ import { typeLabel } from '../field-types.js';
 import { icon } from '../icons.js';
 import { goBack, navigate } from '../router.js';
 import * as store from '../store.js';
-import { confirmDialog, toast, toastError } from '../ui/feedback.js';
+import { confirmDialog, problemLine, toast, toastError } from '../ui/feedback.js';
 import { fieldInput } from '../ui/inputs.js';
 import { emptyState, pageHeader, thingBadge } from '../ui/parts.js';
 
@@ -25,7 +25,11 @@ export function entryView({ thingId, entryId }) {
 
   const saveButton = h('button.btn.primary.big', { type: 'button' }, existing ? 'Save changes' : 'Save');
   const hasAnything = () => fields.some((f) => values[f.id] !== undefined);
-  const refreshSave = () => saveButton.classList.toggle('waiting', !hasAnything());
+  const problem = problemLine();
+  const refreshSave = () => {
+    saveButton.classList.toggle('waiting', !hasAnything());
+    problem.clear();
+  };
 
   // ----- when -----
   const whenLabel = h('span');
@@ -52,13 +56,14 @@ export function entryView({ thingId, entryId }) {
 
   // ----- save / delete -----
   async function save() {
+    problem.clear();
     if (!hasAnything()) {
-      toast('Fill in at least one field first.');
+      problem.show('Fill in at least one field first.');
       return;
     }
     const when = at ?? Date.now();
     if (when > Date.now() + 60000) {
-      toast('That time is in the future. Pick now or earlier.');
+      problem.show('That time is in the future. Pick now or earlier.');
       return;
     }
     saveButton.disabled = true;
@@ -74,7 +79,8 @@ export function entryView({ thingId, entryId }) {
       });
     } catch (error) {
       saveButton.disabled = false;
-      toastError(error);
+      problem.show(error?.message ? `It could not be saved: ${error.message}` : 'It could not be saved. Try once more.');
+      console.error(error);
     }
   }
   saveButton.addEventListener('click', save);
@@ -124,6 +130,7 @@ export function entryView({ thingId, entryId }) {
     fields.length
       ? h(
           'div.save-bar',
+          problem.el,
           existing ? h('button.btn.danger-quiet', { type: 'button', onclick: remove }, icon('trash-2', 18), 'Delete') : null,
           saveButton,
         )

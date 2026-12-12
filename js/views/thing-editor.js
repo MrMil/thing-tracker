@@ -141,9 +141,13 @@ export function fieldDialog(original) {
   let field = isNew ? newField('scale') : structuredClone(original);
   return modal((close) => {
     const name = h('input.text', { type: 'text', value: field.name, maxlength: 80, placeholder: 'e.g. Level, Hours, How it went' });
-    name.addEventListener('input', () => (field.name = name.value));
+    name.addEventListener('input', () => {
+      field.name = name.value;
+      name.removeAttribute('aria-invalid');
+      error.hidden = true;
+    });
     const options = h('div.type-options', typeOptions(field, isNew));
-    const error = h('p.form-error', { hidden: true });
+    const error = h('p.form-error.problem-line', { role: 'alert', hidden: true });
 
     const typeCards = TYPE_ORDER.map((type) =>
       h(
@@ -179,6 +183,10 @@ export function fieldDialog(original) {
       if (problem) {
         error.textContent = problem;
         error.hidden = false;
+        if (!result.name) {
+          name.setAttribute('aria-invalid', 'true');
+          name.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        }
         return;
       }
       close(result);
@@ -192,9 +200,10 @@ export function fieldDialog(original) {
           ? h('div.form-row', h('span.label', 'What kind of answer?'), h('div.type-grid', typeCards))
           : h('p.muted', `Kind of answer: ${typeLabel(field.type)}. This cannot change once a field exists, because what is already recorded would stop making sense. To switch, remove this field and add a new one.`),
         options,
-        error,
       ],
+      // The problem is shown beside the buttons, which never scroll out of view; the list above can.
       actions: [
+        error,
         h('button.btn', { type: 'button', onclick: () => close(null) }, 'Cancel'),
         h('button.btn.primary', { type: 'button', onclick: submit }, isNew ? 'Add field' : 'Save'),
       ],
@@ -365,7 +374,7 @@ export function thingEditor(thing, { save, countValues = () => 0, deleteField = 
     'div.editor',
     h('section.card', h('div.identity', emojiButton, h('div.identity-name', h('span.label', 'Name'), name)), h('span.label', 'Color'), swatches),
     h(
-      'section.card',
+      'section.card.fields-card',
       h('h2', 'Fields'),
       h('p.muted', 'A field is one thing you fill in each time you log. Add as many as you like, and change them whenever you want.'),
       live.length ? h('ul.field-list', live.map(fieldRow)) : h('p.muted.callout', 'No fields yet. Add the first one below.'),

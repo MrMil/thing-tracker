@@ -145,7 +145,7 @@ to include them in your code"); the rules are what protect the data.
 - Signing in and being allowed to read are separate. If the rules refuse an account (rules not published, or changed by mistake), sign-in still succeeds and the first read is refused; the More screen then says the online copy refused the account (`denied`). Seen for real on 2026-12-12, before the rules above were published.
 - If Google ends the session (account changed or removed), the device shows "sign in again" and keeps queuing changes meanwhile.
 - A record over about 900 KB is not sent (`MAX_RECORD_BYTES`) and the More screen says how many were held back.
-- Two open tabs both sync. That is safe (everything is idempotent and `clearPending` checks times) but sends some records twice.
+- Sync rests while the window is in the background and picks up from its saved position when the window is looked at again ([storage.md](storage.md) has the reason). Two windows that are both visible both sync. That is safe (everything is idempotent and `clearPending` checks times) but sends some records twice.
 - The free plan's limits (1 GiB, 50,000 reads and 20,000 writes a day) are far above this use, but a first sign-in or an "erase everywhere" costs one write per record.
 
 ## Related

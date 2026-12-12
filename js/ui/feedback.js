@@ -20,6 +20,7 @@ export function toast(message, { action = null, onAction = null, duration = acti
             type: 'button',
             onclick: () => {
               host.replaceChildren();
+              lower(host);
               onAction?.();
             },
           },
@@ -28,9 +29,51 @@ export function toast(message, { action = null, onAction = null, duration = acti
       : null,
   );
   host.replaceChildren(el);
+  raise(host);
   toastTimer = setTimeout(() => {
     if (el.isConnected) el.remove();
+    if (!host.childElementCount) lower(host);
   }, duration);
+}
+
+// An open dialog sits in the browser's "top layer", above everything else on the page, so a toast
+// shown while one is open would be drawn underneath it. Showing the toast area as a popover puts
+// it in the top layer too, and showing it again moves it above a dialog opened since.
+function raise(host) {
+  if (!host.showPopover) return; // older browsers: the toast stays where the page puts it
+  lower(host);
+  try {
+    host.showPopover();
+  } catch {
+    // not fatal: the toast is still on the page
+  }
+}
+
+function lower(host) {
+  try {
+    if (host.matches?.(':popover-open')) host.hidePopover();
+  } catch {
+    // :popover-open is not known to this browser, so there is nothing to lower
+  }
+}
+
+/**
+ * A message that stays put right above a screen's main button, for "this cannot be saved yet,
+ * and here is why". A toast is the wrong tool for that: it leaves after a few seconds and is easy
+ * to miss, which reads as a button that does nothing.
+ */
+export function problemLine() {
+  const el = h('p.form-error.problem-line', { role: 'alert', hidden: true });
+  return {
+    el,
+    show(message) {
+      el.textContent = message;
+      el.hidden = false;
+    },
+    clear() {
+      el.hidden = true;
+    },
+  };
 }
 
 export function toastError(error) {

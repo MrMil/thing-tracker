@@ -71,7 +71,31 @@ state from `navigator.storage.persisted()`, and where there is no button it says
 asking and that installing is what usually tips it. Do not word anything as if the data is
 protected before the browser has said so.
 - **The app cannot force protection, so it also nudges for backups.** `backupIsDue` in `js/backup.js`: once there are 10 datapoints and no backup, or 14 days after the last backup if anything changed since. "Later" snoozes it for 7 days. The numbers are judgment calls: early enough to matter, rare enough not to be dismissed by reflex.
-- **Other open tabs are told when data changes** (`BroadcastChannel`), and re-read from disk. Two tabs each holding their own memory copy would otherwise overwrite each other's view.
+- **Other open windows are told when data changes** (`BroadcastChannel`), and re-read from disk. Two windows each holding their own memory copy would otherwise overwrite each other's view.
+
+### The app must work however many times it is open
+
+**Why.** Owner requirement on 2026-12-12 ("the app should work no matter how many times it's open"),
+after his phone showed a Create button that did nothing and then, on reload, a blank screen. Opening
+the site in a browser and also installing it gives two windows on one storage, and IndexedDB serves
+one writer at a time. Reproduced here: while a second window holds a write open, every save in the
+first waits with no error, and a reload waits before drawing anything. Phones pause background pages
+without warning, so a background window that happened to be using storage (re-reading after a
+change, or syncing) could hold it indefinitely. **Unknown:** that this is what happened on the
+phone. It was never inspected; the mechanism was reproduced on a computer with two tabs.
+**How.** A window that is not being looked at lets go of storage completely. On `visibilitychange`
+to hidden it closes its connection (`release` in `js/store.js`; by the browser's rules anything in
+progress finishes first) and sync rests (`js/sync.js`). Messages from other windows are only noted
+(`behind`) and acted on when the window is visible again. On Chrome's `freeze` notice anything still
+running is aborted first. `ready()` reopens the connection on the next use, so a save started in a
+hidden window still works.
+**Rejected.** *One window does all the storage work for the others* (a lock or a shared worker): the
+window holding the role is as likely to be the paused one. *Telling the person to close the other
+window*: the owner's requirement rules it out, and nobody knows which window is "the other".
+**Constrains.** Do not hold a reference to the connection outside `ready()`: it can be closed between
+any two uses. Do not add work that a hidden window does on a timer or on a message.
+
+- **A save that gets no answer in 15 seconds is aborted and reported; opening storage gets 10** (`SAVE_LIMIT_MS`, `OPEN_LIMIT_MS`). The measures above make a stuck storage unlikely, not impossible (a page can be paused in the instant it is writing, and some browsers have had bugs that leave requests unanswered). Without a limit the symptom is a button that does nothing, which tells the person nothing and cannot be reported usefully. The save is aborted before the error is shown, so it cannot land later after the person was told it failed. At start-up the limit leads to a screen that says storage is not answering, that nothing was deleted, and what to close, with a Try again button (`boot` in `js/main.js`).
 - **Screen preferences live in `localStorage`** (`js/prefs.js`), see the [hub](README.md).
 
 ## Gotchas

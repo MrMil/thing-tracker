@@ -181,10 +181,12 @@ export function start(connection) {
 
 export function stop() {
   halt();
+  resting = false;
   setState('off');
 }
 
 let wired = false;
+let resting = false; // stopped only because the window went into the background
 function wire() {
   if (wired) return;
   wired = true;
@@ -199,6 +201,19 @@ function wire() {
   });
   globalThis.addEventListener?.('offline', () => {
     for (const listener of [...listeners]) listener();
+  });
+  // Sync rests while the window is in the background, for the reason given in js/store.js: a
+  // background page that a phone pauses halfway through using storage blocks every other window.
+  // Nothing is lost by resting: changes made elsewhere are read when the window is looked at again.
+  globalThis.document?.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      if (!link) return;
+      halt();
+      resting = true;
+    } else if (resting) {
+      resting = false;
+      if (store.syncUser()) resume();
+    }
   });
 }
 

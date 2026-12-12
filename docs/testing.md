@@ -42,7 +42,20 @@ driven through the real dialogs. The three sign-in card states were looked at on
 vendored Firebase files were loaded under the page's security policy and their functions checked to
 exist.
 
+## More than one window: what was simulated (2026-12-12)
+
+In the browser, with two tabs on the same storage: one tab holding a write open made the other's
+Create show "Creating…" and then, at 15 seconds, the reason beside the button, with nothing stored;
+a reload during the hold showed the "storage is not answering" screen at 10 seconds and Try again
+recovered once the hold ended. A tab told it was hidden ignored the other tab's changes until told
+it was visible, then caught up, and could still save while hidden. A tab told it was about to be
+paused aborted its waiting save at once. Sync stopped listening when hidden and started again when
+visible. With the local server stopped, the app still opened from its offline copy. "Hidden" and
+"paused" were announced to the page by hand; no tab was really paused.
+
 ## Never verified — treat as unproven
+
+- **The owner's phone (Android, installed app plus a browser tab).** The stuck Create and the blank screen after reload were reported from it and never inspected there. The cause recorded in [data/storage.md](data/storage.md) is the one mechanism found that produces both symptoms; whether the changes cure the phone is known only once it has run them.
 
 - **Parts of the real Firebase side.** Seen working on 2026-12-12 in the owner's browser (Chrome on a computer, `localhost`), under the page's Content-Security-Policy: the Google sign-in pop-up, the refusal shown while the rules let nobody in, and after the rules were published the card reaching "Everything is up to date", which the engine shows only after a read from the server and after everything queued was accepted by it. Not yet seen: the same on the live address, a second device receiving the first one's data, staying signed in across days, and the rules keeping one person out of another's records (checked only for someone not signed in, who is refused).
 - **Sign-in inside an installed iPhone or Android home-screen app.** Firebase's docs say nothing about it and pop-ups are known to behave differently there. If it fails, the documented alternative is signing in with Google's own library and handing the result to Firebase ([data/sync.md](data/sync.md)).

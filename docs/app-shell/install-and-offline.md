@@ -41,6 +41,7 @@ every file the app loads so the first visit stores all of them; `tests/app-shell
 the list with the files on disk and fails on any difference.
 
 - **After the 4-second wait the stored copy is shown, and the slow request is left to finish and update the store.** A screen that never appears is worse than one that is a deploy behind.
+- **A file is handed to the page before it is stored for offline use, not after** (`remember` in `sw.js`). The first version waited for the copy to be stored, so a slow or stuck cache held up every page load even with a working connection. Found while chasing the owner's blank screen on 2026-12-12; not shown to be its cause.
 - **`skipWaiting` and `clients.claim` are used**, so a changed `sw.js` takes over at once. There is no "update available" prompt because there is nothing to choose: files are fetched fresh on every online load anyway.
 - **The Firebase library is not in `APP_FILES`.** Most people never turn sync on, and it is about 1 MB. Someone who does gets it stored the ordinary way, the first time it is fetched, so sync still starts offline afterwards. A test keeps it out of the list.
 - **The service worker never touches the person's data.** Datapoints are in IndexedDB; the cache holds only the app's own files. Clearing the cache loses nothing.

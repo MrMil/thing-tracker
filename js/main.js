@@ -73,12 +73,35 @@ document.addEventListener('click', (event) => {
 });
 
 window.addEventListener('unhandledrejection', (event) => toastError(event.reason));
+// A mistake inside a button's own code would otherwise look like a button that does nothing.
+// Only real errors: browsers also send this event for harmless notices that carry no error.
+window.addEventListener('error', (event) => {
+  if (event.error instanceof Error) toastError(event.error);
+});
 
 async function boot() {
   try {
     await store.init();
   } catch (error) {
     console.error(error);
+    // Storage that gives no answer at all is a different trouble from storage that says no:
+    // something else is holding it, and closing that something is what helps.
+    if (error?.silent) {
+      app.replaceChildren(
+        h(
+          'div.page',
+          h(
+            'div.empty',
+            h('h2', 'Thing Tracker’s storage is not answering'),
+            h('p', 'Nothing has been deleted. This usually means another Thing Tracker tab or window on this device is in the middle of something. Close every Thing Tracker tab and window, then open it again.'),
+            h('p', 'If that does not help, close the browser completely and open it again.'),
+            h('button.btn.primary', { type: 'button', onclick: () => location.reload() }, 'Try again'),
+            h('p.muted.small', String(error.message)),
+          ),
+        ),
+      );
+      return;
+    }
     app.replaceChildren(
       h(
         'div.page',

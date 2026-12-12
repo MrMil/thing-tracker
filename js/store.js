@@ -16,11 +16,37 @@ const STORES = ['things', 'entries', 'meta', 'copies', 'outbox'];
 const MASS_DELETE = 20;
 export const MAX_SAFETY_COPIES = 10;
 
-let db = null;
+let db = null; // the open connection to storage, or null while this window has let go of it
+let opening = null;
+const running = new Set(); // writes that have started and not yet finished
+let behind = false; // another window changed something while this one was not looking
 let channel = null;
 let entryIndex = null;
 const state = { things: [], entries: [], meta: {}, copyIds: [], pending: new Map() };
 const listeners = new Set();
+
+// Storage normally answers in milliseconds. Some browsers (Safari above all) have at times left a
+// request with no answer at all, neither success nor failure, and then a button that saves simply
+// appears to do nothing. Past these limits the app gives up and says so.
+const OPEN_LIMIT_MS = 10000;
+const SAVE_LIMIT_MS = 15000;
+
+/** The promise, or a failure marked `silent` if it has not settled in time. */
+function answered(promise, message) {
+  return new Promise((resolve, reject) => {
+    const giveUp = setTimeout(() => reject(Object.assign(new Error(message), { silent: true })), OPEN_LIMIT_MS);
+    promise.then(
+      (value) => {
+        clearTimeout(giveUp);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(giveUp);
+        reject(error);
+      },
+    );
+  });
+}
 
 function openDb() {
   return new Promise((resolve, reject) => {
@@ -45,8 +71,41 @@ const asPromise = (request) =>
     request.onerror = () => reject(request.error);
   });
 
+/** The connection to storage, opened first if this window had let go of it. */
+function ready() {
+  if (db) return Promise.resolve(db);
+  opening ??= answered(openDb(), 'Storage did not open.').then(
+    (database) => {
+      opening = null;
+      db = database;
+      const forget = () => {
+        if (db === database) db = null;
+      };
+      // Another window needs to upgrade storage, or the browser closed it: step aside, reopen on next use.
+      database.onversionchange = () => {
+        database.close();
+        forget();
+      };
+      database.onclose = forget;
+      return database;
+    },
+    (error) => {
+      opening = null;
+      throw error;
+    },
+  );
+  return opening;
+}
+
+/** Lets go of storage. By the browser's rules, whatever is in progress finishes first. The next use opens it again. */
+function release() {
+  const database = db;
+  db = null;
+  database?.close();
+}
+
 async function loadAll() {
-  const tx = db.transaction(STORES, 'readonly');
+  const tx = (await ready()).transaction(STORES, 'readonly');
   const [things, entries, meta, copyIds, outbox] = await Promise.all([
     asPromise(tx.objectStore('things').getAll()),
     asPromise(tx.objectStore('entries').getAll()),
@@ -78,18 +137,41 @@ export const syncKey = (kind, id) => `${kind}:${id}`;
 function commit(work, { dataChanged = true } = {}) {
   const now = Date.now();
   const touched = [];
-  const syncing = Boolean(state.meta.syncUser);
-  return new Promise((resolve, reject) => {
+  return ready().then((database) => new Promise((resolve, reject) => {
+    const syncing = Boolean(state.meta.syncUser);
     let tx;
     try {
-      tx = db.transaction(STORES, 'readwrite', { durability: 'strict' });
+      tx = database.transaction(STORES, 'readwrite', { durability: 'strict' });
     } catch (error) {
       reject(error);
       return;
     }
-    tx.oncomplete = () => resolve(now);
-    tx.onerror = () => reject(tx.error ?? new Error('Saving failed'));
-    tx.onabort = () => reject(tx.error ?? new Error('Saving was interrupted'));
+    running.add(tx);
+    const giveUp = setTimeout(() => {
+      // Stopping it first means it cannot quietly finish later, after the person was told it failed.
+      try {
+        tx.abort();
+      } catch {
+        // already finishing or finished; one of the handlers below has the last word
+      }
+      reject(new Error('Saving did not finish, so nothing was stored. Close Thing Tracker completely, open it again, and try once more.'));
+    }, SAVE_LIMIT_MS);
+    const finished = () => {
+      clearTimeout(giveUp);
+      running.delete(tx);
+    };
+    tx.oncomplete = () => {
+      finished();
+      resolve(now);
+    };
+    tx.onerror = () => {
+      finished();
+      reject(tx.error ?? new Error('Saving failed'));
+    };
+    tx.onabort = () => {
+      finished();
+      reject(tx.error ?? new Error('Saving was interrupted'));
+    };
     const stores = Object.fromEntries(STORES.map((name) => [name, tx.objectStore(name)]));
     work(stores, now, (kind, id) => {
       if (!syncing) return;
@@ -98,7 +180,7 @@ function commit(work, { dataChanged = true } = {}) {
       stores.outbox.put({ key, at: now });
     });
     if (dataChanged) stores.meta.put({ key: 'changedAt', value: now });
-  }).then((at) => {
+  })).then((at) => {
     if (dataChanged) state.meta.changedAt = at;
     for (const key of touched) state.pending.set(key, at);
     return at;
@@ -113,15 +195,51 @@ function changed() {
 
 export async function init() {
   if (!('indexedDB' in globalThis)) throw new Error('This browser has no storage available.');
-  db = await openDb();
-  db.onversionchange = () => db.close();
-  await loadAll();
-  if ('BroadcastChannel' in globalThis) {
-    // Another tab of the app saved something: re-read so this tab never works from stale data.
-    channel = new BroadcastChannel(DB_NAME);
-    channel.onmessage = async () => {
+  await ready();
+  await answered(loadAll(), 'Storage opened, but reading from it got no answer.');
+
+  // The app can be open any number of times on one device: browser tabs, plus the installed app.
+  // They share one storage, and storage serves one writer at a time. Phones pause background
+  // pages without warning, and a page paused while it holds storage keeps holding it: every other
+  // window then waits for ever, which looks like buttons that do nothing and, after a reload, a
+  // blank screen. So a window that is not being looked at lets go of storage completely, and
+  // catches up on what the others did when it is looked at again.
+  const page = globalThis.document;
+  const catchUp = async () => {
+    behind = false;
+    try {
       await loadAll();
       emit();
+    } catch (error) {
+      console.error(error);
+    }
+  };
+  page?.addEventListener('visibilitychange', () => {
+    if (page.hidden) release();
+    else if (behind) catchUp();
+  });
+  // Chrome says when it is about to pause a page. Anything still in progress is stopped rather
+  // than left half-done and holding storage; whoever started it is told it failed.
+  page?.addEventListener('freeze', () => {
+    for (const tx of running) {
+      try {
+        tx.abort();
+      } catch {
+        // already finished
+      }
+    }
+    release();
+  });
+  page?.addEventListener('resume', () => {
+    behind = true;
+    if (!page.hidden) catchUp();
+  });
+  if ('BroadcastChannel' in globalThis) {
+    // Another window of the app saved something: re-read so this one never works from stale data.
+    channel = new BroadcastChannel(DB_NAME);
+    channel.onmessage = () => {
+      if (page?.hidden) behind = true;
+      else catchUp();
     };
   }
 }
@@ -324,14 +442,14 @@ export async function replaceAll(data, reason) {
 // ---------- safety copies ----------
 
 export async function safetyCopies() {
-  const copies = await asPromise(db.transaction('copies', 'readonly').objectStore('copies').getAll());
+  const copies = await asPromise((await ready()).transaction('copies', 'readonly').objectStore('copies').getAll());
   return copies
     .sort((a, b) => b.at - a.at)
     .map((c) => ({ id: c.id, at: c.at, reason: c.reason, thingCount: c.things.length, entryCount: c.entries.length }));
 }
 
 export async function restoreSafetyCopy(id) {
-  const copy = await asPromise(db.transaction('copies', 'readonly').objectStore('copies').get(id));
+  const copy = await asPromise((await ready()).transaction('copies', 'readonly').objectStore('copies').get(id));
   if (!copy) throw new Error('That safety copy is no longer there.');
   await replaceAll({ things: copy.things, entries: copy.entries }, 'Before bringing back a safety copy');
 }

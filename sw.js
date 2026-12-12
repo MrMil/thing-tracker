@@ -63,16 +63,35 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(self.clients.claim());
 });
 
-async function fromNetwork(request, cache) {
+// Remembering a file must never hold up showing it. The first version waited for the copy to be
+// stored before answering the page, so storage that was slow or stuck left the screen blank even
+// with a working connection.
+function remember(event, response) {
+  const copy = response.clone();
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then((cache) => cache.put(event.request, copy))
+      .catch(() => {}),
+  );
+}
+
+async function fromNetwork(event) {
   // 'no-cache' makes the browser check with the server instead of trusting its own HTTP cache.
-  const response = await fetch(request, { cache: 'no-cache' });
-  if (response.ok) await cache.put(request, response.clone());
+  const response = await fetch(event.request, { cache: 'no-cache' });
+  if (response.ok) remember(event, response);
   return response;
 }
 
-async function respond(request) {
+async function fromMemory(request) {
   const cache = await caches.open(CACHE);
-  const network = fromNetwork(request, cache);
+  const hit = (await cache.match(request, { ignoreSearch: true })) ?? (request.mode === 'navigate' ? await cache.match('./') : undefined);
+  if (!hit) throw new Error('Not remembered');
+  return hit;
+}
+
+async function respond(event) {
+  const network = fromNetwork(event);
   // A page that never loads is worse than a slightly old one: after a few seconds, fall back.
   const timeout = new Promise((resolve) => setTimeout(resolve, NETWORK_WAIT_MS, null));
   try {
@@ -81,16 +100,12 @@ async function respond(request) {
   } catch {
     // Offline: fall through to what is remembered.
   }
-  const cached = (await cache.match(request, { ignoreSearch: true })) ?? (request.mode === 'navigate' ? await cache.match('./') : undefined);
-  if (cached) {
-    network.catch(() => {});
-    return cached;
-  }
-  return network;
+  // Whichever answers first: the remembered copy, or the network if it gets there after all.
+  return Promise.any([fromMemory(event.request), network]);
 }
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
-  event.respondWith(respond(request));
+  event.respondWith(respond(event));
 });

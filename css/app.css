@@ -254,6 +254,8 @@ button { cursor: pointer; }
 .label { display: block; font-size: 0.86rem; font-weight: 600; color: var(--text-2); }
 .form-row { display: flex; flex-direction: column; gap: 6px; }
 .form-error { color: var(--danger); font-weight: 600; }
+.problem-line { flex: 0 0 100%; margin: 0; }
+.card[aria-invalid='true'] { border-color: var(--danger); background: var(--surface); box-shadow: 0 0 0 2px var(--danger); }
 .inline { display: flex; align-items: center; gap: 8px; }
 
 .text, .select, .text-input, .number-input, .time-input, .when-input {
@@ -374,6 +376,7 @@ button { cursor: pointer; }
   position: sticky;
   bottom: 0;
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   justify-content: flex-end;
   margin: auto -16px calc(-32px - env(safe-area-inset-bottom));
@@ -548,11 +551,16 @@ a.btn { color: inherit; }
 
 #toasts {
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: calc(92px + env(safe-area-inset-bottom));
+  inset: auto 0 calc(92px + env(safe-area-inset-bottom)) 0;
   display: flex;
   justify-content: center;
+  /* The next six undo what browsers give a popover: toasts are shown as one, to sit above dialogs. */
+  width: auto;
+  height: auto;
+  margin: 0;
+  border: 0;
+  background: none;
+  overflow: visible;
   padding: 0 16px;
   pointer-events: none;
   z-index: 40;

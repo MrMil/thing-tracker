@@ -5,7 +5,7 @@ import { newField, newOption } from '../field-types.js';
 import { icon } from '../icons.js';
 import { goBack, navigate } from '../router.js';
 import * as store from '../store.js';
-import { toast, toastError } from '../ui/feedback.js';
+import { problemLine, toast } from '../ui/feedback.js';
 import { pageHeader } from '../ui/parts.js';
 import { thingEditor } from './thing-editor.js';
 
@@ -44,26 +44,42 @@ export function startDraft(template) {
 
 export function newThingView(params, rerender) {
   if (!draft) startDraft(null);
+  const problem = problemLine();
+  // Says what is missing next to the button, and points at the part of the screen that needs it.
+  const pointAt = (selector, message) => {
+    problem.show(message);
+    const part = page.querySelector(selector);
+    part?.setAttribute('aria-invalid', 'true');
+    part?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  };
   const create = async () => {
     const name = draft.name.trim();
     if (!name) {
-      toast('Give it a name first.');
+      pointAt('.name-input', 'Give it a name first.');
       return;
     }
     if (!draft.fields.some((f) => !f.removed)) {
-      toast('Add at least one field, so there is something to fill in.');
+      pointAt('.fields-card', 'Add at least one field first, so there is something to fill in. Tap “Add a field”.');
       return;
     }
+    // The button answers the press at once, so a slow save never looks like a dead button.
+    createButton.disabled = true;
+    createLabel.textContent = 'Creating…';
     try {
       const saved = await store.saveThing({ ...draft, name });
       draft = null;
       navigate(`thing/${saved.id}`, { replace: true });
       toast(`“${saved.name}” is ready. Tap Log to add the first datapoint.`);
     } catch (error) {
-      toastError(error);
+      createButton.disabled = false;
+      createLabel.textContent = 'Create';
+      problem.show(error?.message ? `It could not be created: ${error.message}` : 'It could not be created. Try once more.');
+      console.error(error);
     }
   };
-  return h(
+  const createLabel = h('span', 'Create');
+  const createButton = h('button.btn.primary.big', { type: 'button', onclick: create }, icon('check', 20), createLabel);
+  const page = h(
     'div.page',
     { dataset: { color: draft.color } },
     pageHeader({ title: 'New thing' }),
@@ -77,8 +93,15 @@ export function newThingView(params, rerender) {
     }),
     h(
       'div.save-bar',
+      problem.el,
       h('button.btn', { type: 'button', onclick: () => { draft = null; goBack(''); } }, 'Cancel'),
-      h('button.btn.primary.big', { type: 'button', onclick: create }, icon('check', 20), 'Create'),
+      createButton,
     ),
   );
+  // Typing a name answers the complaint about the name. (Adding a field redraws the whole screen.)
+  page.addEventListener('input', () => {
+    problem.clear();
+    page.querySelector('[aria-invalid]')?.removeAttribute('aria-invalid');
+  });
+  return page;
 }
