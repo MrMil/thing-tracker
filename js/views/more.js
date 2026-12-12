@@ -208,7 +208,7 @@ function syncStatusLine(status) {
     case 'signed-out':
       return `Google has signed this device out. Sign in again to carry on syncing.${waiting ? ` ${waiting} made here ${status.waiting === 1 ? 'is' : 'are'} waiting to be sent.` : ''}`;
     case 'denied':
-      return 'This Google account is not allowed to sync with this copy of the app. Sign out, then sign in with one that is.';
+      return 'The online copy refused this account, so nothing is syncing. Sign out, then sign in again.';
     case 'error':
       return `Sync hit a problem and will try again by itself. (${status.message})`;
     default:
@@ -226,7 +226,7 @@ function syncCard(rerender) {
       'section.card',
       h('h2', 'Sync between devices'),
       h('p.muted', 'Sign in with your Google account to have the same things and datapoints on every device you use. If a device already has data, the two are combined and nothing is lost.'),
-      h('p.muted.small', 'With sync on, what you record is also stored online, in this app’s sync storage at Google (Firebase), where only your account can reach it. Without it, nothing leaves this device.'),
+      h('p.muted.small', 'With sync on, what you record is also stored online, in this app’s sync storage at Google (Firebase). Other people who use the app cannot reach it; whoever runs this site can. Without sync, nothing leaves this device.'),
       h('button.btn.primary', { type: 'button', disabled: !ready, onclick: () => signInToSync(rerender) }, icon('refresh-cw', 18), ready ? 'Sign in with Google' : prepareFailed ? 'Needs a connection' : 'Getting ready…'),
     );
   }

@@ -10,14 +10,16 @@ Parent: [README.md](README.md)
 When `FIREBASE_CONFIG` in `js/sync-config.js` holds a Firebase project, the More screen offers
 "Sync between devices". A person signs in with Google once per device. From then on each device
 sends what changes on it and receives what changes elsewhere, while still working from its own
-storage, so it opens instantly and works offline. While `FIREBASE_CONFIG` is `null` (as shipped
-until the owner creates a project) none of this exists on screen and no Firebase code is loaded.
+storage, so it opens instantly and works offline. `FIREBASE_CONFIG` holds the owner's
+project, `thing-tracker-d8072`, since 2026-12-12. Set it to `null` and none of this exists on screen
+and no Firebase code is loaded: that is the off switch.
 
 ## Design
 
 ### Decisions
 
 - **Why it exists.** Owner request on 2026-12-12: use Google "as the database … so their session will be shared across devices", keeping the app browser-only. This reverses three decisions of the first version, each recorded in the [hub](../README.md): no Google sign-in, no contact with any other site, no dependencies. The owner chose it knowing those costs.
+- **The project's details are in the public repository on purpose.** `js/sync-config.js` holds the `firebaseConfig` values. They identify the project and are sent to every visitor's browser anyway; Firebase's docs call them safe to publish. What protects the data is the access rules, which live in the Firebase console.
 - **It is optional and off until asked for.** Someone who never signs in gets exactly the first version's behaviour and guarantee: nothing leaves the device. `sync.boot()` returns before loading anything unless this device is already signed in.
 
 ### Firebase, not Google Drive
@@ -109,26 +111,26 @@ the list was assembled from the addresses found in the library, not from a worki
 first real sign-in may show a blocked address in the console; add exactly that address.
 
 - **Sign-in uses a pop-up window.** Firebase's own guidance for a site not hosted on Firebase: the redirect method fails in browsers that block third-party storage (Safari 16.1+, Firefox 109+, Chrome 115+). A pop-up must open in direct response to a tap, so the More screen loads the library as soon as it is shown and enables the button only when it is ready.
-- **Access is limited to named Google accounts, in the Firestore rules, not in the app.** The site is public; without this anyone could sign in and store data against the owner's free quota. The list lives in the Firebase console and never in this repository, because the repository is public and the list is people's email addresses.
+- **Anyone with a Google account may sync; each person can reach only their own records.** Owner decision on 2026-12-12 ("I want anyone to be able to use this"). It reverses the first plan, a list of named accounts in the rules, which existed to keep strangers from using up the project's free allowance; the owner wants the app open to everyone, so that reason no longer decides it. The cost is accepted: everyone shares one free allowance (1 GiB, 50,000 reads and 20,000 writes a day), and nothing stops one person from storing a great deal. If the allowance runs out, sync stops for everyone until it resets the next day; devices keep working from their own storage and send what they queued afterwards. The rules could be tightened to check the shape and size of each record if this is ever abused; they are kept to the standard one-line form because rules are the one part that cannot be tested from this repository.
+- **The app says before sign-in that whoever runs the site can see synced data.** The project's owner can read every record in the Firebase console. With strangers invited, "only your account can reach it" would be untrue, so the card says other people who use the app cannot reach it and whoever runs the site can.
 
 ## Setting it up (owner, once)
 
-1. At console.firebase.google.com create a project (Analytics is not needed).
-2. Build → Authentication → Get started → Sign-in method → Google → Enable → Save.
-3. Authentication → Settings → Authorized domains → add `thing-tracker.winkwink.pink` (the list can be changed later: [../deployment.md](../deployment.md)).
-4. Build → Firestore Database → Create database → choose a location → start in production mode.
-5. Firestore → Rules: paste the rules below with the real Google addresses, and Publish.
-6. Project settings → General → Your apps → add a Web app → copy the `firebaseConfig` object into `js/sync-config.js` in place of `null`.
+Menu names are as Firebase's own docs gave them on 2026-12-12; the console is renamed often.
+
+1. At console.firebase.google.com create a project. The AI assistance and Google Analytics steps are optional and not needed.
+2. On the project's overview page click the Web icon, give the app a nickname, and click Register app. Copy the `firebaseConfig` object it shows into `js/sync-config.js`. If the Web icon is not there, use the gear icon → Project settings → General → Your apps.
+3. Security → Authentication → Sign-in method tab → enable Google → Save.
+4. Authentication → Settings → Authorized domains → add `thing-tracker.winkwink.pink` (the list can be changed later: [../deployment.md](../deployment.md)).
+5. Databases & Storage → Firestore → Create database → choose a location (it cannot be changed later) → Production mode → Create. Only one database per project is free.
+6. Firestore → Rules tab: replace everything with the rules below, and Publish. Changes can take up to a minute to apply.
 
 ```
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     match /users/{uid}/records/{record} {
-      allow read, write: if request.auth != null
-        && request.auth.uid == uid
-        && request.auth.token.email_verified == true
-        && request.auth.token.email in ['first.person@example.com', 'second.person@example.com'];
+      allow read, write: if request.auth != null && request.auth.uid == uid;
     }
   }
 }
@@ -140,7 +142,7 @@ to include them in your code"); the rules are what protect the data.
 ## Gotchas
 
 - **Nothing here has run against a real Firebase project.** See [../testing.md](../testing.md) for what was simulated and what is unproven, above all sign-in inside an iPhone home-screen app.
-- An account not in the rules can still sign in; it is then refused on first read, and the More screen says so (`denied`).
+- Signing in and being allowed to read are separate. If the rules refuse an account (rules not published, or changed by mistake), sign-in still succeeds and the first read is refused; the More screen then says the online copy refused the account (`denied`). Seen for real on 2026-12-12, before the rules above were published.
 - If Google ends the session (account changed or removed), the device shows "sign in again" and keeps queuing changes meanwhile.
 - A record over about 900 KB is not sent (`MAX_RECORD_BYTES`) and the More screen says how many were held back.
 - Two open tabs both sync. That is safe (everything is idempotent and `clearPending` checks times) but sends some records twice.

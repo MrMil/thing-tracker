@@ -44,7 +44,7 @@ exist.
 
 ## Never verified — treat as unproven
 
-- **Everything that touches a real Firebase project.** No project existed when sync was built. Not run: Google sign-in (the pop-up), staying signed in across visits, the Firestore listener and writes in `js/sync-firebase.js`, the access rules, the account allow-list, and whether the Content-Security-Policy's list of Google addresses is complete. The first sign-in on `localhost` is the real test of all of these; watch the console for blocked addresses.
+- **Parts of the real Firebase side.** Seen working on 2026-12-12 in the owner's browser (Chrome on a computer, `localhost`), under the page's Content-Security-Policy: the Google sign-in pop-up, the refusal shown while the rules let nobody in, and after the rules were published the card reaching "Everything is up to date", which the engine shows only after a read from the server and after everything queued was accepted by it. Not yet seen: the same on the live address, a second device receiving the first one's data, staying signed in across days, and the rules keeping one person out of another's records (checked only for someone not signed in, who is refused).
 - **Sign-in inside an installed iPhone or Android home-screen app.** Firebase's docs say nothing about it and pop-ups are known to behave differently there. If it fails, the documented alternative is signing in with Google's own library and handing the result to Firebase ([data/sync.md](data/sync.md)).
 - **Two real devices at once**, including clocks that disagree.
 - **The site at its real address.** Nothing has been published yet: GitHub Pages serving `thing-tracker.winkwink.pink`, its HTTPS certificate, and installing from that address are all untried ([deployment.md](deployment.md)).

@@ -40,8 +40,8 @@ to `main` is live a minute or so later.
 
 ## Sync
 
-Sync is off until `js/sync-config.js` is given a Firebase project. The one-time setup is in
-[docs/data/sync.md](docs/data/sync.md).
+Sync uses the Firebase project named in `js/sync-config.js`; set that to `null` to switch sync off.
+The project's one-time setup is in [docs/data/sync.md](docs/data/sync.md).
 
 ## Credits
 
