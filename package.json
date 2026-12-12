@@ -1,0 +1,10 @@
+{
+  "name": "thing-tracker",
+  "private": true,
+  "type": "module",
+  "description": "Track anything, see the patterns. A static site with no dependencies and no build step.",
+  "scripts": {
+    "start": "python3 -m http.server 4173 --bind 127.0.0.1",
+    "test": "node --test"
+  }
+}
