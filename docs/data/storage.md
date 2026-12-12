@@ -47,7 +47,26 @@ bound. The More screen says ten are kept.
 
 - **Deleting a single datapoint makes no safety copy.** It asks for confirmation and then offers Undo for nine seconds; a full copy per deleted datapoint would push the useful copies out of the ten.
 - **"Erase everything" also erases the safety copies and settings.** It is the one place the person asks for data to be truly gone, and it requires typing ERASE. Leaving copies behind would make the button a lie.
-- **The app asks the browser to protect its storage** (`askForProtection` → `navigator.storage.persist()`) when the very first datapoint is saved, and offers a "Protect" button on the More screen. Without it a browser may evict a site's data under storage pressure, and Safari clears script-written storage for sites not used for a while unless they are installed to the home screen. First datapoint, not first visit: browsers grant more readily after engagement and Firefox shows a permission prompt, which would be noise before there is anything to protect.
+- **The app asks the browser to protect its storage** (`navigator.storage.persist()`). Without it a browser may evict a site's data under storage pressure, and Safari clears script-written storage for sites not used for a while unless they are installed to the home screen.
+
+### Protection is asked for automatically wherever that is silent
+
+**Why.** Owner question on 2026-12-12: "can you make the protection automatic or does the user
+have to click that button?" The first version asked once, when the first datapoint was saved, and
+otherwise left a "Protect" button on the More screen. But Chrome, Edge and Safari never show the
+person anything when asked: they decide by themselves, from how much the site has been used and
+whether it is installed. A button there does nothing the app cannot do itself, and a single early
+ask usually comes before the browser is willing. So `protectQuietly` in `js/store.js` asks on every
+start and whenever the install state changes (`js/main.js`), which is when the answer is most
+likely to have turned to yes.
+**The exception.** Firefox answers the same request with a permission prompt. Asking on every
+start would put that prompt in front of the person every time they open the app. There the app
+asks once, when the first datapoint is saved (so the prompt appears when there is something to
+protect), and keeps the "Protect" button for later (`protectionNeedsAnAnswer`).
+**Constrains.** The app cannot grant protection, only ask; the More screen always shows the real
+state from `navigator.storage.persisted()`, and where there is no button it says that the app keeps
+asking and that installing is what usually tips it. Do not word anything as if the data is
+protected before the browser has said so.
 - **The app cannot force protection, so it also nudges for backups.** `backupIsDue` in `js/backup.js`: once there are 10 datapoints and no backup, or 14 days after the last backup if anything changed since. "Later" snoozes it for 7 days. The numbers are judgment calls: early enough to matter, rare enough not to be dismissed by reflex.
 - **Other open tabs are told when data changes** (`BroadcastChannel`), and re-read from disk. Two tabs each holding their own memory copy would otherwise overwrite each other's view.
 - **Screen preferences live in `localStorage`** (`js/prefs.js`), see the [hub](README.md).

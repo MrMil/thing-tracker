@@ -4,7 +4,7 @@ Path: [docs](../README.md) › **app-shell**
 Parent: [../README.md](../README.md)
 
 **Covers:** what surrounds the features: start-up, how screens are drawn and reached, installing the site as an app, working offline, and the visual design.
-**Code:** `index.html`, `js/main.js`, `js/router.js`, `js/dom.js`, `js/install.js`, `sw.js`, `manifest.webmanifest`, `css/app.css`, `js/icons.js`, `js/ui/`, `assets/`
+**Code:** `index.html`, `js/main.js`, `js/router.js`, `js/dom.js`, `js/install.js`, `js/theme-boot.js`, `sw.js`, `manifest.webmanifest`, `css/app.css`, `js/icons.js`, `js/ui/`, `assets/`
 
 ## Design
 
@@ -21,7 +21,7 @@ Parent: [../README.md](../README.md)
 
 - [`screens-and-navigation.md`](screens-and-navigation.md) — screens as functions, redrawing, addresses, Back.
 - [`install-and-offline.md`](install-and-offline.md) — the install button, the manifest, the service worker.
-- [`look-and-feel.md`](look-and-feel.md) — colour roles, dark mode, type, the logo and icons.
+- [`look-and-feel.md`](look-and-feel.md) — colour roles, the light/dark choice, type, the logo and icons.
 
 ## Related
 

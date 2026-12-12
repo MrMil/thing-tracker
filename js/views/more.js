@@ -7,6 +7,7 @@ import { formatAgo, formatDate, formatDayTime } from '../dates.js';
 import { h } from '../dom.js';
 import { icon } from '../icons.js';
 import { installState, installSteps, promptInstall } from '../install.js';
+import { pref, setPref } from '../prefs.js';
 import * as store from '../store.js';
 import { chooseDialog, confirmDialog, infoDialog, modal, toast, toastError } from '../ui/feedback.js';
 import { plural } from '../ui/parts.js';
@@ -136,7 +137,9 @@ function protectionRow(holder, rerender) {
       holder.replaceChildren(row('shield-check', 'Protected on this device', 'The browser has promised not to clear this data to free up space. Only you can delete it.', null));
     } else if (state === false) {
       holder.replaceChildren(
-        row('triangle-alert', 'Not yet protected', 'A browser may clear a website’s data if the device runs very low on space, or after long disuse. Turn protection on, and keep a backup.', h('button.btn.small.primary', { type: 'button', onclick: ask }, 'Protect')),
+        store.protectionNeedsAnAnswer()
+          ? row('triangle-alert', 'Not yet protected', 'A browser may clear a website’s data if the device runs very low on space, or after long disuse. Turn protection on (the browser will ask you to allow it), and keep a backup.', h('button.btn.small.primary', { type: 'button', onclick: ask }, 'Protect'))
+          : row('triangle-alert', 'Not yet protected', 'The app asks the browser for protection every time it opens. Browsers usually agree once the app is installed (below) or has been used for a while. Until then a browser may clear a website’s data if the device runs very low on space, so keep a backup.', null),
       );
     } else {
       holder.replaceChildren(row('info', 'Protection unknown', 'This browser does not say whether it may clear website data. Keep a recent backup to be safe.', null));
@@ -193,7 +196,21 @@ function safetyCopies(holder, rerender) {
     .catch(toastError);
 }
 
+const THEMES = [
+  { key: 'auto', label: 'Same as device' },
+  { key: 'light', label: 'Light' },
+  { key: 'dark', label: 'Dark' },
+];
+
+function chooseTheme(key, rerender) {
+  setPref('theme', key);
+  // js/theme-boot.js owns applying it, so the page looks the same now as after a reload.
+  window.dispatchEvent(new Event('thing-tracker-theme'));
+  rerender();
+}
+
 export function moreView(params, rerender) {
+  const theme = THEMES.some((t) => t.key === pref('theme')) ? pref('theme') : 'auto';
   const last = store.meta('lastBackupAt');
   const changed = store.meta('changedAt') ?? 0;
   const backupLine = !store.allEntries().length && !store.things().length
@@ -229,6 +246,16 @@ export function moreView(params, rerender) {
       state === 'installed'
         ? row('check', 'Installed', 'You are using the installed app.', null)
         : row('monitor-smartphone', 'Add Thing Tracker to this device', 'It gets its own icon, opens full screen and works without a connection.', h('button.btn.small.primary', { type: 'button', onclick: () => install(rerender) }, state === 'ready' ? 'Install' : 'How to')),
+    ),
+    h(
+      'section.card',
+      h('h2', 'Appearance'),
+      h(
+        'div.segmented',
+        { role: 'group', 'aria-label': 'Light or dark' },
+        THEMES.map((t) => h('button.seg', { type: 'button', 'aria-pressed': String(t.key === theme), onclick: () => chooseTheme(t.key, rerender) }, t.label)),
+      ),
+      h('p.muted.small', theme === 'auto' ? 'Light or dark, following this device’s own setting.' : `Always ${theme}, whatever this device is set to.`),
     ),
     h('section.card', h('h2', 'Safety copies'), h('p.muted', 'Before anything is deleted or replaced, the app quietly keeps a copy of everything as it was. The ten most recent are kept.'), copies),
     h(

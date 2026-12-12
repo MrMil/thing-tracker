@@ -10,8 +10,8 @@
     />
     <title>Thing Tracker</title>
     <meta name="description" content="Track anything. Log it in a couple of taps, see the patterns. Everything stays on your device." />
-    <meta name="theme-color" content="#f6f5f2" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)" />
+    <!-- js/theme-boot.js rewrites this to the page colour of the look in use. -->
+    <meta name="theme-color" content="#f6f5f2" />
     <meta name="color-scheme" content="light dark" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -22,6 +22,8 @@
     <link rel="icon" href="assets/logo.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
     <link rel="stylesheet" href="css/app.css" />
+    <!-- After the stylesheet on purpose: it reads a colour from it. Runs before anything is drawn. -->
+    <script src="js/theme-boot.js"></script>
   </head>
   <body>
     <div id="app"></div>

@@ -324,3 +324,17 @@ export async function askForProtection() {
     return null;
   }
 }
+
+/**
+ * Firefox answers a request for protection by showing the person a permission
+ * prompt. The other browsers decide silently, from how much the site is used and
+ * whether it is installed, so they can be asked at any time without bothering anyone.
+ */
+export const protectionNeedsAnAnswer = () => /Firefox\//.test(navigator.userAgent);
+
+/** Asks for protection when that can be done without interrupting. Resolves like isProtected(). */
+export async function protectQuietly() {
+  const state = await isProtected();
+  if (state !== false || protectionNeedsAnAnswer()) return state;
+  return askForProtection();
+}

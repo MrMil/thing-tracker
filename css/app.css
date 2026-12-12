@@ -33,33 +33,33 @@
   --font-round: ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --page: #0b0b0b;
-    --surface: #191919;
-    --surface-2: #242424;
-    --text: #efefef;
-    --text-2: #9c9c9c;
-    --border: rgba(255, 255, 255, 0.1);
-    --border-strong: rgba(255, 255, 255, 0.24);
-    --grid: #303030;
-    --axis: #474747;
-    --brand: #9887ef;
-    --brand-ink: #0b0b0b;
-    --brand-soft: #2a2545;
-    --danger: #eb6263;
-    --danger-soft: #3a1f1f;
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
-    --series-1: #338ced;
-    --series-2: #e76624;
-    --series-3: #00a888;
-    --series-4: #d28e05;
-    --series-5: #e24d8b;
-    --series-6: #0aac23;
-    --series-7: #9887ef;
-    --series-8: #eb6263;
-  }
+/* js/theme-boot.js sets data-theme to 'light' or 'dark' before the first paint:
+   the person's choice on the More screen, or the device's setting when they have made none. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --page: #0b0b0b;
+  --surface: #191919;
+  --surface-2: #242424;
+  --text: #efefef;
+  --text-2: #9c9c9c;
+  --border: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.24);
+  --grid: #303030;
+  --axis: #474747;
+  --brand: #9887ef;
+  --brand-ink: #0b0b0b;
+  --brand-soft: #2a2545;
+  --danger: #eb6263;
+  --danger-soft: #3a1f1f;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --series-6: #0aac23;
+  --series-7: #9887ef;
+  --series-8: #eb6263;
 }
 
 [data-color='1'] { --mark: var(--series-1); }

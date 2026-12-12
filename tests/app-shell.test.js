@@ -55,3 +55,14 @@ test('chart axes have round ticks and never a "-0"', () => {
   assert.ok(flat.hi > flat.lo);
   assert.deepEqual(niceScale(390, 520, { candidates: [1, 5, 10, 15, 30, 60, 120] }).ticks, [360, 420, 480, 540]);
 });
+
+test('light or dark is decided by the start-up script, so the choice on the More screen always wins', () => {
+  const css = read('css/app.css');
+  assert.match(css, /:root\[data-theme='dark'\]/);
+  assert.doesNotMatch(css, /prefers-color-scheme/, 'a media query here would override a person who chose Light on a dark device');
+  const html = read('index.html');
+  const sheet = html.indexOf('href="css/app.css"');
+  const boot = html.indexOf('<script src="js/theme-boot.js"></script>');
+  assert.ok(boot > sheet && sheet > 0, 'after the stylesheet, because it reads the page colour from it');
+  assert.ok(boot < html.indexOf('<body'), 'in the head and not a module, so it runs before anything is drawn');
+});

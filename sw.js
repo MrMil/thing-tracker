@@ -31,6 +31,7 @@ const APP_FILES = [
   './js/router.js',
   './js/stats.js',
   './js/store.js',
+  './js/theme-boot.js',
   './js/ui/feedback.js',
   './js/ui/inputs.js',
   './js/ui/parts.js',

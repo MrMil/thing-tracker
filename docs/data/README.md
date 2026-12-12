@@ -11,7 +11,7 @@ Parent: [../README.md](../README.md)
 ### Decisions
 
 - **One rule governs this whole area: nothing the person recorded is destroyed unless they asked for exactly that.** Owner requirement. Every destructive path in `js/store.js` therefore either is undoable on the spot (deleting one datapoint: an Undo toast) or writes a safety copy of everything first, inside the same transaction, so the copy and the deletion succeed or fail together ([storage.md](storage.md)). The only path with no safety copy is "Erase everything", which is the person asking for exactly that and requires typing ERASE.
-- **Recorded data and screen preferences are stored apart.** Things, datapoints, settings and safety copies are in IndexedDB (`js/store.js`). The chosen period, the compare selection and similar are in `localStorage` (`js/prefs.js`), because losing them costs nothing and they should never travel in a backup or bloat a safety copy.
+- **Recorded data and screen preferences are stored apart.** Things, datapoints, settings and safety copies are in IndexedDB (`js/store.js`). The chosen period, the compare selection, the light/dark choice and similar are in `localStorage` (`js/prefs.js`), because losing them costs nothing and they should never travel in a backup or bloat a safety copy.
 - **Anything read from a backup file is rebuilt, not stored as found.** A backup is a file from outside; `sanitizeThing`, `sanitizeEntry` and `sanitizeField` copy over only known properties with checked values. This keeps a damaged or hand-edited file from planting data the screens cannot handle.
 
 ## Contents

@@ -92,7 +92,13 @@ async function boot() {
     return;
   }
   store.subscribe(refreshFromData);
-  onInstallChange(refreshFromData);
+  // Browsers say yes to protection only once the site has been used or installed,
+  // so ask again on every start and whenever the install state changes.
+  store.protectQuietly();
+  onInstallChange(() => {
+    refreshFromData();
+    store.protectQuietly();
+  });
   start(render);
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch((error) => console.warn('Offline support is unavailable:', error));
 }

@@ -2,20 +2,43 @@
 
 Path: [docs](../README.md) › [app-shell](README.md) › **look-and-feel**
 Parent: [README.md](README.md)
-**Code:** `css/app.css`, `assets/`, `favicon.ico`, `js/icons.js`, `CREDITS.md`
+**Code:** `css/app.css`, `js/theme-boot.js`, `js/views/more.js` (`chooseTheme`), `assets/`, `favicon.ico`, `js/icons.js`, `CREDITS.md`
 **Covers:** the colour system, dark mode, type, layout, the logo and the icons.
 
 ## What it does
 
 One stylesheet. Colours are named roles declared once at the top of `css/app.css` (`--page`,
 `--surface`, `--text`, `--brand`, `--series-1`…`--series-8`, and so on); every rule below uses
-roles, never raw colours. Dark mode redefines the roles.
+roles, never raw colours. Dark mode redefines the roles. The More screen has an "Appearance"
+choice: Same as device, Light, Dark.
 
 ## Decisions
 
 - **Owner requirement:** "Make it look nice." The interpretation: calm, soft and uncluttered, because the app is opened several times a day for a few seconds and what is logged can be personal. Rounded cards on a warm off-white page, generous touch targets, one accent colour.
 - **Designed for a phone first**, in a single column capped at 720px. The owner's own framing of backups ("a json file on your phone") shows where it will be used; on a desktop the same column is centred rather than stretched, because wide statistic cards are harder to read, not easier.
-- **Dark mode follows the device and has no switch.** A switch is one more setting to find and one more stored preference; the device setting already says what the person wants at this hour. Roles are swapped inside one `prefers-color-scheme` block, so no rule is written twice.
+### Light or dark is the person's choice, and follows the device until they make one
+
+**Why.** Owner request on 2026-12-12, after seeing the first version: "can you add a dark mode in
+the options and keep it as a preference?" This reverses the first version's decision, which was
+that dark mode follows the device and has no switch (reason then: the device setting already says
+what the person wants, and a switch is one more setting). That reason stopped holding once the
+owner asked for the switch: people do want one app dark on a light phone, or the reverse.
+**How.** The choice is `theme` in `js/prefs.js`: `light`, `dark`, or absent for "Same as device",
+which stays the default so nobody's app changes look until they ask. `js/theme-boot.js` resolves it
+to `data-theme="light"` or `"dark"` on `<html>`, and the dark roles hang off
+`:root[data-theme='dark']`. With "Same as device" it keeps listening, so the app still turns dark
+with the phone in the evening.
+**Rejected.** Keeping the `prefers-color-scheme` media query and adding an override on top: the
+dark roles would have to be written twice (once in the query, once for the override), and the two
+copies would drift. One attribute, set by script, keeps one copy. The cost is that colours depend on
+a script having run, which is acceptable because nothing in this app works without scripts.
+**Constrains.** `css/app.css` must not contain a `prefers-color-scheme` query: it would override
+someone who chose Light on a dark device. `tests/app-shell.test.js` fails if one appears.
+
+- **The theme script is an ordinary script in the `<head>`, not part of the modules.** Modules run after the page is first drawn; a person who chose Dark on a light device would see a white flash on every start. It is same-origin and in its own file, so the Content-Security-Policy is unchanged.
+- **The choice is kept in `localStorage`, with the other screen preferences, not with the recorded data.** It has to be read before the first paint, and IndexedDB cannot be read synchronously. It also describes this screen rather than the person's data: it does not travel in backups, and "Erase everything" leaves it alone ([../data/README.md](../data/README.md)).
+- **The phone's status-bar colour follows the look in use.** `js/theme-boot.js` copies the page colour from the stylesheet into the `theme-color` meta tag, which is why the script is placed after the stylesheet link: it reads `--page` from it instead of repeating the two colours.
+- **Changing the choice applies at once and in every open tab** (a `thing-tracker-theme` event in the same tab, the browser's `storage` event in others), through the same code path as start-up, so what is seen after tapping is exactly what will be seen after a reload.
 - **Dark values are chosen, not inverted.** Each of the eight chart colours has its own dark-mode step, validated against the dark card surface (`#191919`); see [../statistics/charts.md](../statistics/charts.md).
 
 ### One violet for everything "selected"; the thing's colour only for its badge and its charts
@@ -53,7 +76,8 @@ adding its paths to `js/icons.js` from the same Lucide version and keeping `CRED
 ## Gotchas
 
 - Inline `style` attributes are blocked by the Content-Security-Policy. Set styles through classes, or through `element.style` as `js/dom.js` does.
-- Colours are repeated by hand outside the stylesheet: `theme-color` in `index.html` is the page colour for light and for dark (so the phone's status bar blends into the page), and `manifest.webmanifest` carries the page colour as `background_color` and the brand violet as `theme_color`. Change them together with the roles in `css/app.css`.
+- Colours are repeated by hand in two places outside the stylesheet: the starting value of `theme-color` in `index.html` (the light page colour, replaced at start-up), and `manifest.webmanifest`, which carries the light page colour as `background_color` and the brand violet as `theme_color`. The manifest cannot follow the person's choice, so the installed app's splash screen is always light. Change these together with the roles in `css/app.css`.
+- `js/theme-boot.js` reads the `thing-tracker.prefs` key directly because it cannot import `js/prefs.js`. If that key or the `theme` name changes, change both.
 
 ## Related
 
